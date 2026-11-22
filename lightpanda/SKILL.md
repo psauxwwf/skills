@@ -1,8 +1,8 @@
 ---
 name: lightpanda
-description: Use when the user needs Lightpanda-specific browser work for rendering JavaScript-heavy pages, fetching post-JS HTML, exposing a CDP endpoint, or running browser automation and scraping flows via Playwright, Puppeteer, chromedp, or Python against a lightweight headless browser.
+description: Use when the user needs Lightpanda-specific browser work for rendering JavaScript-heavy pages, fetching post-JS HTML, using MCP tools, writing PandaScript scripts, or running browser automation through CDP, WebDriver, or Lightpanda Cloud.
 metadata:
-  tags: "lightpanda, browser-automation, headless-browser, javascript-rendering, dynamic-pages, cdp, devtools-protocol, playwright, puppeteer, chromedp, web-scraping, rendered-html, page-fetching"
+  tags: "lightpanda, pandascript, mcp, webdriver, browser-automation, headless-browser, javascript-rendering, dynamic-pages, cdp, devtools-protocol, playwright, puppeteer, chromedp, web-scraping, rendered-html, page-fetching"
   category: "browser-automation"
 ---
 
@@ -12,7 +12,21 @@ metadata:
 - The user needs a lightweight headless browser with CDP compatibility.
 - The user wants automation/scraping with Playwright, Puppeteer, chromedp, or Python.
 - The user needs a CDP server endpoint for remote browser control.
+- The user needs Lightpanda MCP tools, WebDriver, or Lightpanda Cloud.
+- The user wants to write or run replayable PandaScript browser-automation scripts.
 - Use this skill when page content must be extracted but built-in tools cannot reliably retrieve it.
+
+## Choose an interface
+
+- **MCP:** interactive agent browsing, search, extraction, and form interaction.
+- **CLI fetch:** one-off page extraction without a server.
+- **CDP:** automation through Playwright, Puppeteer, or chromedp.
+- **WebDriver:** Selenium or Puppeteer using WebDriver BiDi.
+- **Cloud:** hosted MCP, CDP, and HTTP API endpoints.
+- **Agent mode:** natural-language tasks and PandaScript generation.
+- **PandaScript:** deterministic, repeatable browser workflows without an LLM call.
+
+Read [references/usage.md](references/usage.md) for MCP tools and sessions, fetch and server options, the custom CDP domain, WebDriver, Cloud, agent mode, limitations, and security best practices.
 
 ## Quick commands
 
@@ -45,6 +59,14 @@ Lightpanda rejects reserved browser user-agents; keep custom values printable AS
 ```bash
 lightpanda serve --log_format pretty --log_level info --host 127.0.0.1 --port 9222
 ```
+
+### Run a PandaScript script
+
+```bash
+lightpanda run script.js
+```
+
+For PandaScript's execution model, page methods, extraction schemas, examples, and common errors, read [references/pandascript.md](references/pandascript.md).
 
 ## CDP integrations
 
@@ -139,5 +161,7 @@ asyncio.run(main())
 
 ## References
 
+- <https://lightpanda.io/docs/>
 - <https://github.com/lightpanda-io/browser>
-- <https://github.com/lightpanda-io/zig-js-runtime>
+- <https://github.com/lightpanda-io/agent-skill/blob/main/SKILL.md>
+- <https://github.com/lightpanda-io/agent-skill/blob/main/pandascript/SKILL.md>
