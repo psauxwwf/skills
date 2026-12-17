@@ -44,12 +44,20 @@ import (
 	"example.com/<app>/internal/server"
 )
 
+var (
+	version = "dev"
+	commit  = "none"
+)
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	cmd := rootCmd()
-	if err := fang.Execute(ctx, cmd, fang.WithoutVersion()); err != nil {
+	if err := fang.Execute(ctx, cmd,
+		fang.WithVersion(version),
+		fang.WithCommit(commit),
+	); err != nil {
 		os.Exit(1)
 	}
 }
@@ -89,26 +97,52 @@ func runServer(ctx context.Context, address string, output io.Writer) error {
 }
 ```
 
-Version and commit via `-ldflags` and Fang:
+## Version and commit via Cobra, Fang and `-ldflags`
 
-```go
-var (
-	version = "dev"
-	commit  = "none"
-)
+- Declare `version` (and optionally `commit`) as package-level string variables
+  in `cmd/<app>/main.go` with safe defaults such as `"dev"` and `"none"`.
+  `-X` only works on string variables, and the linker symbol is `main.version`
+  / `main.commit` because the code is in `package main`.
+- Pass them to Fang in `main`, not in `rootCmd()`:
 
-err := fang.Execute(ctx, cmd,
-	fang.WithVersion(version),
-	fang.WithCommit(commit),
-)
-```
+  ```go
+  var (
+  	version = "dev"
+  	commit  = "none"
+  )
 
-```yaml
-# Taskfile.yml
-LDFLAGS: "-extldflags '-static' -w -s -buildid="
-GCFLAGS: "all=-dwarf=false -l"
-VERSION_LDFLAGS: "-X main.version={{.VERSION}} -X main.commit={{.COMMIT}}"
-```
+  err := fang.Execute(ctx, cmd,
+  	fang.WithVersion(version),
+  	fang.WithCommit(commit),
+  )
+  ```
+
+- Fang integrates with Cobra by assigning `root.Version` before executing.
+  When it is non-empty, Cobra registers `-v`/`--version` automatically and prints
+  the default template (`<app> version <version>`). There is no need to define the
+  flag or command yourself. Do not use `fang.WithoutVersion()` when the app should
+  support `--version` — it disables the flag. If `fang.WithVersion` is omitted or
+  given an empty string, Fang falls back to `debug.ReadBuildInfo()` and usually
+  prints `unknown (built from source)` for local builds.
+- `fang.WithCommit(commit)` appends the first 7 characters as
+  `<version> (<commit>)`; shorter values are ignored. Keep the default `"none"` or
+  inject a full/short SHA of at least 7 characters.
+- Because Fang sets `root.Version` only inside `fang.Execute`, a test that calls
+  `rootCmd().Execute()` directly will not see `--version` or its flag. Test the
+  contract by building the binary with `-ldflags "-X main.version=v1.2.3"` and
+  running `binary --version`, or test `rootCmd()` for help/flags separately.
+  Never hardcode `root.Version = ...` in `rootCmd()` as a substitute.
+- Keep the linker flags in the Taskfile, not in Go code. Local builds may use
+  `dev` or `git describe`; release builds must inject the release tag explicitly:
+
+  ```yaml
+  # Taskfile.yml (see references/taskfile.md for the full build/release setup)
+  VERSION_LDFLAGS: "-X main.version={{.VERSION}} -X main.commit={{.COMMIT}}"
+  ```
+
+  Then `task release VERSION=v1.2.3` embeds `v1.2.3` and the resulting binary
+  reports it via `--version`. Do not add a separate hand-written `version`
+  command unless you need extra fields beyond Fang/Cobra's default output.
 
 CLI tests check the contract, not internals:
 

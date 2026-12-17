@@ -103,3 +103,53 @@ Rules:
 
 - README, `--help`, and Taskfile describe the same command set; task names in the
   README are written literally.
+
+### Version and release builds
+
+- Keep version injection in `VERSION_LDFLAGS`, never hardcoded in Go:
+
+  ```yaml
+  VERSION_LDFLAGS: "-X main.version={{.VERSION}} -X main.commit={{.COMMIT}}"
+  ```
+
+  and add it to the build command:
+
+  ```yaml
+  -ldflags="{{.LDFLAGS}} {{.VERSION_LDFLAGS}}"
+  ```
+
+- Local `task build` may default `VERSION` to `dev` or
+  `git describe --tags --always --dirty`; that is for development only. A release
+  build must take the version from the release tag, explicitly:
+
+  ```yaml
+  release:
+    desc: Build and publish a release
+    requires:
+      vars: [VERSION]
+    deps: [build]
+    cmds:
+      - tar -czf "{{.RELEASE_LINUX_ARCHIVE}}" -C "{{.BIN}}" "{{.APP}}"
+      - gh release create "{{.VERSION}}" "{{.RELEASE_LINUX_ARCHIVE}}" --target "$(git rev-parse HEAD)" --generate-notes
+  ```
+
+  Invoke it as `task release VERSION=v1.2.3` (or let CI pass the tag it pushed).
+  Dependencies inherit the task/CLI `VERSION`, so `build` embeds the same tag
+  without duplicating it. Do not derive a release version from a dirty working
+  tree or from `git describe --dirty`.
+- `requires: vars: [VERSION]` guards against publishing with an empty version.
+- Gotcha: if `VERSION` is not declared as a top-level var, a top-level
+  `LDFLAGS`/`VERSION_LDFLAGS` template referencing `{{.VERSION}}` can render empty
+  even when `VERSION` is passed on the CLI or via a `task:` call. Either declare
+  `VERSION` in top-level `vars` (with a default) or put the conditional directly
+  in the build command, for example:
+
+  ```yaml
+  -ldflags="{{.LDFLAGS}}{{if .VERSION}} -X main.version={{.VERSION}}{{end}}"
+  ```
+
+  Verify with `task --dry release VERSION=v1.2.3` that the printed `go build`
+  command contains `-X main.version=v1.2.3`.
+- The injected value reaches Fang through `main.version` (see
+  `references/cli.md`): `fang.WithVersion(version)` exposes it through Cobra's
+  built-in `--version` flag.

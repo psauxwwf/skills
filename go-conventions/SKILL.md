@@ -75,8 +75,10 @@ Read the relevant reference before changing that area:
   `preconditions`, namespaces use `:` grouping.
 - **Build**: static, stripped, no build ID by default (`CGO_ENABLED=0`, `-tags netgo`,
   `-trimpath`, `-ldflags "-extldflags '-static' -w -s -buildid="`,
-  `-gcflags "all=-dwarf=false -l"`), version/commit via `main.version`/`main.commit`.
-  Go version in `go.mod`, `Dockerfile`, and CI must match. Docker build calls the same
+  `-gcflags "all=-dwarf=false -l"`), version/commit via `main.version`/`main.commit`
+  injected by the Taskfile (`VERSION_LDFLAGS`); expose `--version` with
+  `fang.WithVersion`/`WithCommit` (not `WithoutVersion`), and have `task release`
+  inject the release tag explicitly. Go version in `go.mod`, `Dockerfile`, and CI must match. Docker build calls the same
   Task tasks as local builds; containers run as non-root; `.dockerignore` excludes
   `bin/`, `.git/`, data, certs, `.env`, image archives.
 - **Tests**: mandatory for parsing, protocols, edge cases, and CLI contract
